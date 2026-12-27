@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useCourseApi } from '@/composables/api/useCourseApi'
+import { useMissingFilesApi } from '@/composables/api/useMissingFilesApi'
 
 definePageMeta({
   layout: 'admin',
@@ -22,6 +23,24 @@ const { data: allData, pending: isFetching } = useLazyAsyncData(
 )
 
 const coursesData = computed(() => allData.value.filter((c: any) => c.course_type === 'course'))
+
+// Số file đã mất (kho lưu trữ cũ bị xoá) cần upload lại, theo từng khoá.
+const { getMissingFilesSummary } = useMissingFilesApi()
+const { data: missingSummary } = useLazyAsyncData(
+  'admin-courses-missing-files',
+  () => getMissingFilesSummary().catch(() => null),
+  { server: false },
+)
+function missingCount(courseId: string): number {
+  return missingSummary.value?.courses?.[courseId] ?? 0
+}
+
+const DEFAULT_THUMBNAIL = '/images/course-thumbnail-default.webp'
+function fallbackThumbnail(event: Event) {
+  const img = event.target as HTMLImageElement
+  if (!img.src.endsWith(DEFAULT_THUMBNAIL))
+    img.src = DEFAULT_THUMBNAIL
+}
 
 const LEVEL_COLORS: Record<string, string> = {
   basic: 'bg-green-100 text-green-700',
@@ -90,11 +109,22 @@ const isFetchingResources = isFetching
           :to="`/admin/courses/${course.id}/course-detail`"
           class="group bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-md hover:border-green-300 transition-all duration-200"
         >
-          <img
-            :src="course.thumbnail || '/images/course-thumbnail-default.webp'"
-            :alt="course.title"
-            class="w-full h-28 object-cover"
-          >
+          <div class="relative">
+            <img
+              :src="course.thumbnail || DEFAULT_THUMBNAIL"
+              :alt="course.title"
+              class="w-full h-28 object-cover"
+              @error="fallbackThumbnail"
+            >
+            <span
+              v-if="missingCount(course.id)"
+              class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-600 text-white shadow"
+              data-testid="missing-files-badge"
+            >
+              <Icon name="solar:danger-triangle-bold" size="12" />
+              {{ t('admin.missingFiles.badge', { count: missingCount(course.id) }) }}
+            </span>
+          </div>
           <div class="p-3 space-y-1">
             <h3 class="text-sm font-semibold text-gray-900 line-clamp-2 group-hover:text-green-700 leading-snug">
               {{ course.title }}
@@ -151,11 +181,22 @@ const isFetchingResources = isFetching
           :to="`/admin/courses/${resource.id}/course-detail`"
           class="group bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-md hover:border-blue-300 transition-all duration-200"
         >
-          <img
-            :src="resource.thumbnail || '/images/course-thumbnail-default.webp'"
-            :alt="resource.title"
-            class="w-full h-28 object-cover"
-          >
+          <div class="relative">
+            <img
+              :src="resource.thumbnail || DEFAULT_THUMBNAIL"
+              :alt="resource.title"
+              class="w-full h-28 object-cover"
+              @error="fallbackThumbnail"
+            >
+            <span
+              v-if="missingCount(resource.id)"
+              class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-600 text-white shadow"
+              data-testid="missing-files-badge"
+            >
+              <Icon name="solar:danger-triangle-bold" size="12" />
+              {{ t('admin.missingFiles.badge', { count: missingCount(resource.id) }) }}
+            </span>
+          </div>
           <div class="p-3 space-y-1">
             <h3 class="text-sm font-semibold text-gray-900 line-clamp-2 group-hover:text-blue-700 leading-snug">
               {{ resource.title }}

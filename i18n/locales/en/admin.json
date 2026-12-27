@@ -1669,6 +1669,43 @@
         "title": "No devices found",
         "description": "No devices match the current filters"
       }
+    },
+    "missingFiles": {
+      "badge": "{count} file(s) to re-upload",
+      "dialogTitle": "This course has {count} file(s) to re-upload",
+      "dialogIntro": "The files below need to be uploaded again. Choose the files matching the names and formats below; each file leaves this list once it is uploaded.",
+      "close": "Close",
+      "goTo": "Go to",
+      "sections": {
+        "course": "Course details",
+        "lessons": "Lessons",
+        "assets": "Course resources",
+        "sessionVideos": "Session videos"
+      },
+      "kinds": {
+        "course_thumbnail": "Course cover image",
+        "course_preview_video": "Course intro video",
+        "lesson_video": "Lesson video",
+        "lesson_thumbnail": "Lesson thumbnail",
+        "lesson_material": "Material",
+        "course_asset": "Resource",
+        "session_video": "Session video"
+      },
+      "fileCount": "{count} file(s) to re-upload",
+      "unpublished": "Unpublished",
+      "noName": "original file name unknown",
+      "lessonAlertTitle": "This lesson has {count} file(s) to re-upload",
+      "lessonAlertHint": "Upload the files below again, then click Update lesson (for materials, click Replace file).",
+      "videoLost": "The lesson video needs to be re-uploaded ({meta}). Choose the original video file, then click Update lesson.",
+      "thumbnailLost": "The thumbnail needs to be re-uploaded ({meta}). Choose an image, then click Update lesson.",
+      "thumbnailLostWithVideo": "The thumbnail needs to be re-uploaded ({meta}). You can leave it empty: one is generated from the video when you re-upload it.",
+      "courseThumbnailLost": "The course cover image needs to be re-uploaded ({meta}). Choose an image, then click Update course.",
+      "materialLost": "Needs re-upload: {file}",
+      "replaceFile": "Replace file",
+      "replaceSuccess": "Replaced the file of \"{name}\"",
+      "replaceFailed": "Could not replace the file",
+      "assetLost": "Needs re-upload",
+      "replacing": "Uploading…"
     }
   }
 }

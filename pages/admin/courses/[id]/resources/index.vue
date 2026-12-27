@@ -6,6 +6,7 @@ import ResourceFormModal from '~/components/admin/course/resource/ResourceFormMo
 import ResourcePreviewModal from '~/components/admin/course/resource/ResourcePreviewModal.vue'
 import { useAssetApi } from '~/composables/api/useAssetApi'
 import { useCourse } from '~/composables/useCourse'
+import { useCourseMissingFiles } from '~/composables/useCourseMissingFiles'
 
 definePageMeta({
   layout: 'admin',
@@ -17,6 +18,8 @@ const { t } = useI18n()
 const courseId = computed(() => route.params.id as string)
 const { deleteAsset, browseFolder, createFolder, updateFolder, deleteFolder } = useAssetApi()
 const { currentCourse, fetchCourseDetail } = useCourse()
+// Tài nguyên có file đã mất (kho lưu trữ cũ bị xoá): gắn nhãn đỏ để giáo viên upload lại.
+const { load: loadMissingFiles, missingAssetIds } = useCourseMissingFiles()
 
 // Check if course type is 'course'
 const isCourseType = computed(() => currentCourse.value?.course_type === 'course')
@@ -240,6 +243,7 @@ async function handleSaveResource() {
 }
 
 onMounted(async () => {
+  loadMissingFiles(courseId.value)
   await fetchCourseDetail(courseId.value)
   await loadFolderContents()
 })
@@ -372,6 +376,9 @@ onMounted(async () => {
               <div class="flex items-center gap-2 px-3 py-2.5">
                 <Icon :name="getAssetTypeInfo(resource.asset_type).icon" size="16" :class="getAssetTypeInfo(resource.asset_type).color" class="flex-shrink-0" />
                 <span class="text-sm font-medium text-gray-800 truncate flex-1">{{ resource.title }}</span>
+                <a-tag v-if="missingAssetIds.has(resource.id)" color="red" class="!m-0 flex-shrink-0" data-testid="asset-lost">
+                  {{ t('admin.missingFiles.assetLost') }}
+                </a-tag>
                 <a-dropdown :trigger="['click']">
                   <button class="drive-item-menu" @click.stop>
                     <Icon name="solar:menu-dots-bold" size="16" />
@@ -475,6 +482,9 @@ onMounted(async () => {
           <div class="flex items-center gap-3 flex-1 min-w-0">
             <Icon :name="getAssetTypeInfo(resource.asset_type).icon" size="20" :class="getAssetTypeInfo(resource.asset_type).color" class="flex-shrink-0" />
             <span class="text-sm text-gray-800 truncate">{{ resource.title }}</span>
+            <a-tag v-if="missingAssetIds.has(resource.id)" color="red" class="!m-0 flex-shrink-0" data-testid="asset-lost">
+              {{ t('admin.missingFiles.assetLost') }}
+            </a-tag>
           </div>
           <div v-if="isCourseType" class="w-24 hidden lg:block">
             <span v-if="resource.visible_classrooms && resource.visible_classrooms.length > 0" class="text-xs text-gray-500">
