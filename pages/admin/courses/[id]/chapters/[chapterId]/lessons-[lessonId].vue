@@ -5,8 +5,13 @@ import { useCourse } from '#imports'
 import { CloseOutlined } from '@ant-design/icons-vue'
 import { Modal, notification } from 'ant-design-vue'
 import LessonMaterialUpload from '~/components/admin/course/lesson/LessonMaterialUpload.vue'
+import MissingFileLine from '~/components/admin/course/MissingFileLine.vue'
 import { useCourseApi } from '~/composables/api/useCourseApi'
+import { useCourseMissingFiles } from '~/composables/useCourseMissingFiles'
+import { useFileUpload } from '~/composables/useFileUpload'
 import { useThumbnailExtractor } from '~/composables/useThumbnailExtractor'
+import { getModelChoiceFromFile } from '~/utils/materialFileType'
+import { missingFileMeta, missingFileName } from '~/utils/missingFiles'
 import { generateSlug } from '~/utils/slug'
 
 const { t } = useI18n()
@@ -17,7 +22,8 @@ const chapterId = computed(() => route.params.chapterId as string)
 const lessonId = computed(() => route.params.lessonId as string)
 const router = useRouter()
 
-const { uploadFile, uploadImage, deleteLesson } = useCourseApi()
+const { uploadFile, uploadImage, deleteLesson, getLessonMaterialUploadUrl } = useCourseApi()
+const { uploadFileWithProgress: uploadMaterialFile } = useFileUpload()
 const { createLesson, updateLesson, detailLesson, currentLesson, fetchChapters, isCreatingLesson } = useCourse()
 const { extractAndUploadThumbnail } = useThumbnailExtractor()
 
@@ -63,6 +69,78 @@ const videoCompressionStatus = computed(() => {
   const status = saved.video_compression_status || ''
   return status in COMPRESSION_ALERT ? status : null
 })
+
+// File đã mất (kho lưu trữ cũ bị xoá) của bài này: cảnh báo ngay tại chỗ và cho upload lại.
+const { load: loadMissingFiles, refresh: refreshMissingFiles, lessonEntry } = useCourseMissingFiles()
+const missingLesson = computed(() =>
+  lessonId.value && lessonId.value !== 'create' ? lessonEntry(lessonId.value) : undefined,
+)
+const missingVideo = computed(() => missingLesson.value?.files.find(f => f.kind === 'lesson_video'))
+const missingThumbnail = computed(() => missingLesson.value?.files.find(f => f.kind === 'lesson_thumbnail'))
+const missingMaterials = computed(() => new Map(
+  (missingLesson.value?.files ?? [])
+    .filter(f => f.kind === 'lesson_material' && f.object_id)
+    .map(f => [f.object_id as string, f]),
+))
+// Đang hiển thị đúng file đã mất (giáo viên chưa chọn file mới) thì ẩn khung xem trước bị vỡ.
+const videoLost = computed(() => {
+  const saved = currentLesson.value?.video_url
+  return !!missingVideo.value && !!saved && videoPreviewUrl.value === saved
+})
+const thumbnailLost = computed(() => {
+  const saved = (currentLesson.value as any)?.thumbnail
+  return !!missingThumbnail.value && !!saved && imagePreviewUrl.value === saved
+})
+
+// Thay file cho tài liệu đã mất: giữ nguyên tài liệu (tiêu đề, thứ tự), chỉ đổi file.
+const replacingMaterialId = ref<string | null>(null)
+
+async function handleReplacementFile(event: Event, material: LessonMaterial, index: number) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !material.id || replacingMaterialId.value)
+    return
+  const target = { material, index }
+  replacingMaterialId.value = target.material.id
+  try {
+    const presigned = await getLessonMaterialUploadUrl(courseId.value, chapterId.value, lessonId.value, {
+      file_name: file.name,
+      content_type: file.type || 'application/octet-stream',
+    })
+    if (!presigned?.upload_url || !presigned?.public_url)
+      throw new Error(t('admin.resources.form.missingUploadUrls'))
+    await uploadMaterialFile(file, presigned.upload_url)
+
+    const materials = [...(formState.value.materials ?? [])]
+    materials[target.index] = {
+      ...target.material,
+      file_path: presigned.public_url,
+      file_type: getModelChoiceFromFile(file),
+      file_size: file.size,
+    }
+    const response = await updateLesson(courseId.value, chapterId.value, lessonId.value, {
+      ...formState.value,
+      materials,
+      chapter_id: chapterId.value,
+    })
+    if (!response.success)
+      throw new Error('Update lesson failed')
+    notification.success({ message: t('admin.missingFiles.replaceSuccess', { name: target.material.title }) })
+    await fetchLesson()
+    await refreshMissingFiles()
+  }
+  catch (error: any) {
+    console.error('Failed to replace material file:', error)
+    notification.error({
+      message: t('admin.missingFiles.replaceFailed'),
+      description: error?.data?.message || error?.message,
+    })
+  }
+  finally {
+    replacingMaterialId.value = null
+  }
+}
 
 // Delete dialog state
 const showDeleteDialog = ref(false)
@@ -162,6 +240,7 @@ async function fetchLesson() {
 
 onMounted(() => {
   fetchLesson()
+  loadMissingFiles(courseId.value)
 })
 
 // Watch route changes
@@ -361,8 +440,9 @@ async function uploadVideoAndSaveLesson() {
         formState.value.video_url = publicUrl
         isUploading.value = false
 
-        // Auto-extract and upload thumbnail if not provided
-        if (!imageFileList.value.length && !(formState.value as any).thumbnail) {
+        // Auto-extract and upload thumbnail if not provided (or the saved one is a lost file)
+        const hasNewImage = !!imageFileList.value[0]?.originFileObj
+        if (!hasNewImage && (!(formState.value as any).thumbnail || thumbnailLost.value)) {
           try {
             const thumbnailUrl = await extractAndUploadThumbnail(file)
             if (thumbnailUrl) {
@@ -453,6 +533,7 @@ async function saveLesson() {
       })
       // Reload lesson detail to get updated materials from API
       await fetchLesson()
+      refreshMissingFiles()
     }
     else {
       notification.error({
@@ -604,6 +685,7 @@ async function handleMaterialUpload(material: LessonMaterial) {
         message: t('admin.formLesson.materials.notifications.uploadSuccess'),
       })
       await fetchLesson()
+      refreshMissingFiles()
     }
     else {
       throw new Error('Update lesson failed')
@@ -660,6 +742,7 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
               message: t('admin.formLesson.materials.notifications.deleteSuccess'),
             })
             await fetchLesson()
+            refreshMissingFiles()
           }
           else {
             throw new Error('Update lesson failed')
@@ -781,6 +864,28 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
         </div>
       </div>
 
+      <a-alert
+        v-if="missingLesson"
+        type="error"
+        show-icon
+        class="!mt-4"
+        data-testid="lesson-missing-files"
+      >
+        <template #message>
+          <span class="font-semibold">{{ t('admin.missingFiles.lessonAlertTitle', { count: missingLesson.files.length }) }}</span>
+        </template>
+        <template #description>
+          <p class="mb-2 text-sm">
+            {{ t('admin.missingFiles.lessonAlertHint') }}
+          </p>
+          <ul class="flex flex-col gap-1.5 list-none p-0 m-0">
+            <li v-for="(file, i) in missingLesson.files" :key="i">
+              <MissingFileLine :file="file" />
+            </li>
+          </ul>
+        </template>
+      </a-alert>
+
       <a-form
         ref="formRef"
         :model="formState"
@@ -862,7 +967,11 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
                 <div
                   v-for="(material, index) in formState.materials"
                   :key="material.id || index"
-                  class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
+                  class="flex items-center justify-between gap-2 p-3 rounded-lg border transition-colors"
+                  :class="material.id && missingMaterials.has(material.id)
+                    ? 'bg-red-50 border-red-300'
+                    : 'bg-gray-50 border-gray-200 hover:bg-gray-100'"
+                  :data-testid="material.id && missingMaterials.has(material.id) ? 'material-lost' : 'material'"
                 >
                   <div class="flex items-center gap-3 flex-1 min-w-0">
                     <Icon name="solar:document-text-bold-duotone" size="24" class="text-gray-600 flex-shrink-0" />
@@ -881,8 +990,35 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
                       <p class="text-xs text-gray-400 mt-1">
                         {{ formatFileSize(material.file_size) }} • {{ material.file_type }}
                       </p>
+                      <p
+                        v-if="material.id && missingMaterials.has(material.id)"
+                        class="text-xs text-red-600 font-medium mt-1 flex items-center gap-1"
+                      >
+                        <Icon name="solar:danger-triangle-bold" size="14" class="flex-shrink-0" />
+                        {{ t('admin.missingFiles.materialLost', { file: missingFileName(missingMaterials.get(material.id)!) }) }}
+                      </p>
                     </div>
                   </div>
+                  <label
+                    v-if="material.id && missingMaterials.has(material.id)"
+                    class="flex-shrink-0 inline-flex items-center gap-1 h-7 px-3 rounded-md text-sm font-medium text-white bg-red-500 hover:bg-red-600 cursor-pointer transition-colors"
+                    :class="{ 'opacity-60 pointer-events-none': replacingMaterialId }"
+                    data-testid="material-replace"
+                  >
+                    <Icon
+                      :name="replacingMaterialId === material.id ? 'solar:refresh-bold' : 'solar:upload-bold'"
+                      size="14"
+                      :class="{ 'animate-spin': replacingMaterialId === material.id }"
+                    />
+                    {{ replacingMaterialId === material.id ? t('admin.missingFiles.replacing') : t('admin.missingFiles.replaceFile') }}
+                    <input
+                      type="file"
+                      style="display: none"
+                      data-testid="material-replace-input"
+                      :disabled="!!replacingMaterialId"
+                      @change="handleReplacementFile($event, material, index)"
+                    >
+                  </label>
                   <div class="flex-shrink-0">
                     <a-dropdown :trigger="['click']" placement="bottomRight">
                       <a-button type="text" size="small" class="!h-8 !w-8 !p-0 flex items-center justify-center">
@@ -941,7 +1077,7 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
             class="!min-h-[150px] sm:!min-h-[200px] !flex !items-center"
             @change="handleVideoChange"
           >
-            <div v-if="videoFileList.length" class="relative w-full flex items-center justify-center px-2 sm:px-4">
+            <div v-if="videoFileList.length && !videoLost" class="relative w-full flex items-center justify-center px-2 sm:px-4">
               <video :src="videoPreviewUrl" controls class="w-full rounded-lg max-h-[200px] sm:max-h-none" />
               <div
                 class="!absolute !-top-2 !right-2 !bg-white/90 hover:!bg-white h-6 w-6 rounded-full flex items-center justify-center border border-grey-700"
@@ -964,7 +1100,15 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
             </template>
           </a-upload-dragger>
           <a-alert
-            v-if="videoCompressionStatus"
+            v-if="videoLost && missingVideo"
+            class="!mt-3"
+            show-icon
+            type="error"
+            :message="t('admin.missingFiles.videoLost', { meta: missingFileMeta(missingVideo).join(' · ') })"
+            data-testid="lesson-video-lost"
+          />
+          <a-alert
+            v-if="videoCompressionStatus && !videoLost"
             class="!mt-3"
             show-icon
             :type="COMPRESSION_ALERT[videoCompressionStatus]"
@@ -990,7 +1134,7 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
             class="!min-h-[150px] sm:!min-h-[200px] !flex !items-center"
             @change="handleImageChange"
           >
-            <div v-if="imageFileList.length" class="relative w-full flex items-center justify-center px-2 sm:px-4">
+            <div v-if="imageFileList.length && !thumbnailLost" class="relative w-full flex items-center justify-center px-2 sm:px-4">
               <img :src="imagePreviewUrl" alt="preview" class="h-full rounded-lg object-contain max-h-[200px] sm:max-h-none">
               <div
                 class="!absolute !-top-2 !right-2 !bg-white/90 hover:!bg-white h-6 w-6 rounded-full flex items-center justify-center border border-grey-700"
@@ -1012,6 +1156,14 @@ async function handleDeleteMaterial(material: LessonMaterial, index: number) {
               </p>
             </template>
           </a-upload-dragger>
+          <a-alert
+            v-if="thumbnailLost && missingThumbnail"
+            class="!mt-3"
+            show-icon
+            type="error"
+            :message="t(missingVideo ? 'admin.missingFiles.thumbnailLostWithVideo' : 'admin.missingFiles.thumbnailLost', { meta: missingFileMeta(missingThumbnail).join(' · ') })"
+            data-testid="lesson-thumbnail-lost"
+          />
         </a-form-item>
       </a-form>
     </div>

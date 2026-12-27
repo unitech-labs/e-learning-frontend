@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import MissingFilesDialog from '~/components/admin/course/MissingFilesDialog.vue'
+
 definePageMeta({
   layout: 'admin',
   middleware: 'admin',
@@ -63,7 +65,19 @@ function handleChangeTab(key: string) {
   navigateTo(`/admin/courses/${courseId.value}/${key}`)
 }
 
+// File đã mất (kho lưu trữ cũ bị xoá): mỗi lần mở / F5 trang khoá học thì hiện hộp thoại liệt kê
+// các bài cần upload lại. Trang chỉnh bài học đã tự cảnh báo nên không bật hộp thoại đè lên.
+const { report: missingFiles, load: loadMissingFiles } = useCourseMissingFiles()
+const showMissingFiles = ref(false)
+const missingTotal = computed(() =>
+  missingFiles.value?.course_id === courseId.value ? missingFiles.value.total : 0,
+)
+
 onMounted(async () => {
+  loadMissingFiles(courseId.value, { force: true }).then(() => {
+    if (missingTotal.value > 0 && !route.params.lessonId)
+      showMissingFiles.value = true
+  })
   await fetchCourseDetail(courseId.value)
 })
 </script>
@@ -74,6 +88,17 @@ onMounted(async () => {
       <span>{{ t('admin.courses.breadcrumb.course') }}</span>
       <span>/</span>
       <span class="text-black">{{ currentCourse?.title }}</span>
+      <a-button
+        v-if="missingTotal > 0"
+        size="small"
+        danger
+        class="!ml-auto !flex !items-center gap-1"
+        data-testid="missing-files-open"
+        @click="showMissingFiles = true"
+      >
+        <Icon name="solar:danger-triangle-bold-duotone" size="16" />
+        {{ t('admin.missingFiles.badge', { count: missingTotal }) }}
+      </a-button>
     </div>
     <!-- <DetailAttendance v-if="attendanceId && !attendanceManageId" />
     <DetailLessonManage v-else-if="lessonId" :course-id="courseId" :chapter-id="chapterId" :lesson-id="lessonId" />
@@ -87,5 +112,10 @@ onMounted(async () => {
       </a-tabs>
     </div>
     <NuxtPage />
+    <MissingFilesDialog
+      v-model:open="showMissingFiles"
+      :course-id="courseId"
+      :report="missingFiles?.course_id === courseId ? missingFiles : null"
+    />
   </div>
 </template>

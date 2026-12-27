@@ -1669,6 +1669,43 @@
         "title": "Không tìm thấy thiết bị",
         "description": "Không có thiết bị nào khớp với bộ lọc"
       }
+    },
+    "missingFiles": {
+      "badge": "{count} file cần upload lại",
+      "dialogTitle": "Khoá học có {count} file cần upload lại",
+      "dialogIntro": "Các file dưới đây cần được upload lại. Hãy chọn đúng file theo tên và định dạng ghi bên dưới; upload xong, file sẽ tự biến khỏi danh sách.",
+      "close": "Đóng",
+      "goTo": "Đi tới",
+      "sections": {
+        "course": "Thông tin khoá học",
+        "lessons": "Bài học",
+        "assets": "Tài nguyên khoá học",
+        "sessionVideos": "Video buổi học"
+      },
+      "kinds": {
+        "course_thumbnail": "Ảnh bìa khoá học",
+        "course_preview_video": "Video giới thiệu khoá học",
+        "lesson_video": "Video bài học",
+        "lesson_thumbnail": "Ảnh thumbnail bài học",
+        "lesson_material": "Tài liệu",
+        "course_asset": "Tài nguyên",
+        "session_video": "Video buổi học"
+      },
+      "fileCount": "{count} file cần upload lại",
+      "unpublished": "Chưa công khai",
+      "noName": "không rõ tên file gốc",
+      "lessonAlertTitle": "Bài học này có {count} file cần upload lại",
+      "lessonAlertHint": "Hãy upload lại các file dưới đây rồi bấm Cập nhật bài học (với tài liệu, bấm Thay file).",
+      "videoLost": "Video bài học cần upload lại ({meta}). Chọn file video gốc rồi bấm Cập nhật bài học.",
+      "thumbnailLost": "Ảnh thumbnail cần upload lại ({meta}). Chọn ảnh rồi bấm Cập nhật bài học.",
+      "thumbnailLostWithVideo": "Ảnh thumbnail cần upload lại ({meta}). Có thể để trống: khi upload lại video, hệ thống tự tạo ảnh từ video.",
+      "courseThumbnailLost": "Ảnh bìa khoá học cần upload lại ({meta}). Chọn ảnh rồi bấm Cập nhật khóa học.",
+      "materialLost": "Cần upload lại: {file}",
+      "replaceFile": "Thay file",
+      "replaceSuccess": "Đã thay file cho tài liệu \"{name}\"",
+      "replaceFailed": "Không thay được file",
+      "assetLost": "Cần upload lại",
+      "replacing": "Đang upload…"
     }
   }
 }

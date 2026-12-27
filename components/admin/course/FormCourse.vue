@@ -6,6 +6,8 @@ import { notification } from 'ant-design-vue'
 import { useAuth } from '@/composables/useAuth'
 import { useCourse } from '@/composables/useCourse'
 import { useCourseApi } from '~/composables/api/useCourseApi'
+import { useCourseMissingFiles } from '~/composables/useCourseMissingFiles'
+import { missingFileMeta } from '~/utils/missingFiles'
 import { generateSlug } from '~/utils/slug'
 
 const { t } = useI18n()
@@ -16,6 +18,10 @@ const { uploadFile, uploadImage, delete: deleteCourse } = useCourseApi()
 
 const { fetchCategories, categories, fetchCourseDetail, currentCourse, clearCurrentCourse, createCourse, updateCourse } = useCourse()
 const { user } = useAuth()
+
+// Ảnh bìa đã mất (kho lưu trữ cũ bị xoá): ẩn khung xem trước bị vỡ và nhắc chọn ảnh mới.
+const { load: loadMissingFiles, refresh: refreshMissingFiles, courseFile } = useCourseMissingFiles()
+const lostThumbnail = computed(() => courseFile('course_thumbnail'))
 
 const formState = ref<CoursePayload>({
   title: '',
@@ -44,6 +50,10 @@ const videoFileList = ref<UploadFile<any>[]>([])
 const imageFileList = ref<UploadFile<any>[]>([])
 const videoPreviewUrl = ref<string>('')
 const imagePreviewUrl = ref<string>('')
+const courseThumbnailLost = computed(() => {
+  const saved = (currentCourse.value as any)?.thumbnail
+  return !!lostThumbnail.value && !!saved && imagePreviewUrl.value === saved
+})
 const loading = ref(false)
 const uploadProgress = ref(0)
 const isUploading = ref(false)
@@ -329,6 +339,7 @@ async function handleSave() {
 
       await updateCourse(courseId.value, payload)
       notification.success({ message: t('admin.formCourse.notifications.updateSuccess') })
+      refreshMissingFiles()
     }
     else {
       await createCourse(payload)
@@ -353,8 +364,10 @@ onMounted(async () => {
   clearCurrentCourse()
   await fetchCategories()
 
-  if (courseId.value)
+  if (courseId.value) {
+    loadMissingFiles(courseId.value)
     await fetchCourseDetail(courseId.value)
+  }
 
   if (currentCourse.value) {
     const c = currentCourse.value as any
@@ -729,7 +742,7 @@ async function confirmDeleteCourse() {
             class="!min-h-[150px] sm:!min-h-[200px] !flex !items-center"
             @change="handleImageChange"
           >
-            <div v-if="imageFileList.length" class="relative w-full flex items-center justify-center px-2 sm:px-4">
+            <div v-if="imageFileList.length && !courseThumbnailLost" class="relative w-full flex items-center justify-center px-2 sm:px-4">
               <img :src="imagePreviewUrl" alt="preview" class="h-full rounded-lg object-contain max-h-[200px] sm:max-h-none">
               <div
                 class="!absolute !-top-2 !right-2 !bg-white/90 hover:!bg-white h-6 w-6 rounded-full flex items-center justify-center border border-grey-700"
@@ -750,6 +763,14 @@ async function confirmDeleteCourse() {
               </p>
             </template>
           </a-upload-dragger>
+          <a-alert
+            v-if="courseThumbnailLost && lostThumbnail"
+            class="!mt-3"
+            show-icon
+            type="error"
+            :message="t('admin.missingFiles.courseThumbnailLost', { meta: missingFileMeta(lostThumbnail).join(' · ') })"
+            data-testid="course-thumbnail-lost"
+          />
         </a-form-item>
 
         <a-form-item

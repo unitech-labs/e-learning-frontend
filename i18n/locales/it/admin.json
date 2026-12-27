@@ -1669,6 +1669,43 @@
         "title": "Nessun dispositivo trovato",
         "description": "Nessun dispositivo corrisponde ai filtri attuali"
       }
+    },
+    "missingFiles": {
+      "badge": "{count} file da ricaricare",
+      "dialogTitle": "Il corso ha {count} file da ricaricare",
+      "dialogIntro": "I file qui sotto vanno ricaricati. Scegli i file con i nomi e i formati indicati; ogni file sparisce dall'elenco appena viene caricato.",
+      "close": "Chiudi",
+      "goTo": "Vai",
+      "sections": {
+        "course": "Dettagli del corso",
+        "lessons": "Lezioni",
+        "assets": "Risorse del corso",
+        "sessionVideos": "Video delle sessioni"
+      },
+      "kinds": {
+        "course_thumbnail": "Immagine di copertina",
+        "course_preview_video": "Video di presentazione",
+        "lesson_video": "Video della lezione",
+        "lesson_thumbnail": "Miniatura della lezione",
+        "lesson_material": "Materiale",
+        "course_asset": "Risorsa",
+        "session_video": "Video della sessione"
+      },
+      "fileCount": "{count} file da ricaricare",
+      "unpublished": "Non pubblicata",
+      "noName": "nome del file originale sconosciuto",
+      "lessonAlertTitle": "Questa lezione ha {count} file da ricaricare",
+      "lessonAlertHint": "Ricarica i file qui sotto, poi clicca Aggiorna lezione (per i materiali, clicca Sostituisci file).",
+      "videoLost": "Il video della lezione va ricaricato ({meta}). Scegli il file video originale, poi clicca Aggiorna lezione.",
+      "thumbnailLost": "La miniatura va ricaricata ({meta}). Scegli un'immagine, poi clicca Aggiorna lezione.",
+      "thumbnailLostWithVideo": "La miniatura va ricaricata ({meta}). Puoi lasciarla vuota: quando ricarichi il video ne viene creata una dal video.",
+      "courseThumbnailLost": "L'immagine di copertina va ricaricata ({meta}). Scegli un'immagine, poi clicca Aggiorna corso.",
+      "materialLost": "Da ricaricare: {file}",
+      "replaceFile": "Sostituisci file",
+      "replaceSuccess": "File di \"{name}\" sostituito",
+      "replaceFailed": "Impossibile sostituire il file",
+      "assetLost": "Da ricaricare",
+      "replacing": "Caricamento…"
     }
   }
 }
