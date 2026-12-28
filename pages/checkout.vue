@@ -202,7 +202,7 @@ function cancelLogin() {
                   <img
                     :src="item.course.thumbnail || '/images/course-thumbnail-default.webp'"
                     :alt="item.course.title"
-                    class="w-24 h-24 object-cover rounded-lg"
+                    class="w-32 aspect-video object-cover rounded-lg bg-gray-100"
                   >
                 </div>
 

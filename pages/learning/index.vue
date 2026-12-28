@@ -271,7 +271,7 @@ function navigateToCourse(enrollmentId: string) {
               <div class="absolute inset-0 bg-blue/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <div class="flex flex-col sm:flex-row gap-5 relative z-10">
                 <!-- Thumbnail -->
-                <div class="w-full sm:w-32 h-32 flex-shrink-0 relative overflow-hidden rounded-xl">
+                <div class="w-full sm:w-44 aspect-video self-start flex-shrink-0 relative overflow-hidden rounded-xl bg-gray-100">
                   <img
                     :src="enrollment?.thumbnail || '/images/course-thumbnail-default.webp'"
                     :alt="enrollment?.title"

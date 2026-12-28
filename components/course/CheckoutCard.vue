@@ -227,7 +227,7 @@ function fallbackCopyTextToClipboard(text: string) {
 <template>
   <div class="flex flex-col bg-white rounded-lg border border-[#E2E8F0]">
     <div class="p-5 flex flex-col gap-5">
-      <img :src="props.courseData?.thumbnail || '/images/course-thumbnail-default.webp'" class="h-[200px] rounded-lg object-cover" alt="image course">
+      <img :src="props.courseData?.thumbnail || '/images/course-thumbnail-default.webp'" class="w-full aspect-video rounded-lg object-cover bg-gray-100" alt="image course">
       <div class="flex items-center gap-3">
         <!-- Free classroom -->
         <span v-if="classroomIsFree" class="text-green-600 font-bold text-2xl">

@@ -29,7 +29,7 @@ function handleCancelCourse() {
     class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col gap-2 w-full
            transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
   >
-    <div class="w-full h-[139px] rounded-lg overflow-hidden mb-2">
+    <div class="w-full aspect-video rounded-lg overflow-hidden mb-2 bg-gray-100">
       <img :src="course.thumbnail" :alt="course.title" class="w-full h-full object-cover">
     </div>
 
