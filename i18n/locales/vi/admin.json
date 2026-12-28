@@ -918,7 +918,8 @@
       },
       "breadcrumb": {
         "course": "Khóa học"
-      }
+      },
+      "loadingCourse": "Đang tải khoá học…"
     },
     "pricePlans": {
       "title": "Quản lý gói giá",

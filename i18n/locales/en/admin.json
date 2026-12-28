@@ -918,7 +918,8 @@
       },
       "breadcrumb": {
         "course": "Course"
-      }
+      },
+      "loadingCourse": "Loading course…"
     },
     "pricePlans": {
       "title": "Price Plan Management",

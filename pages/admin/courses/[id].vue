@@ -57,6 +57,8 @@ const listOptions = computed(() => {
 })
 
 const courseId = computed(() => route.params.id as string)
+// Chỉ coi là đã tải khi dữ liệu đúng là của khoá đang mở (tránh hiện tên/tab của khoá trước).
+const courseLoaded = computed(() => !!currentCourse.value && String(currentCourse.value.id) === courseId.value)
 
 const activeTab = ref(listOptions.value.find(tab => route.path.includes(tab.path))?.path || '')
 
@@ -87,7 +89,8 @@ onMounted(async () => {
     <div class="flex mb-6 items-center gap-2 text-sm text-[#00000066]">
       <span>{{ t('admin.courses.breadcrumb.course') }}</span>
       <span>/</span>
-      <span class="text-black">{{ currentCourse?.title }}</span>
+      <span v-if="courseLoaded" class="text-black">{{ currentCourse?.title }}</span>
+      <a-skeleton-input v-else active size="small" class="!w-48" data-testid="course-title-loading" />
       <a-button
         v-if="missingTotal > 0"
         size="small"
@@ -104,7 +107,10 @@ onMounted(async () => {
     <DetailLessonManage v-else-if="lessonId" :course-id="courseId" :chapter-id="chapterId" :lesson-id="lessonId" />
     <DetailClassroom v-else-if="classroomId" />
     <AttendanceManagement v-else-if="attendanceManageId" /> -->
-    <div v-if="currentCourse" class="">
+    <div v-if="!courseLoaded" class="flex gap-6 h-[46px] items-center border-b border-gray-100 mb-4" data-testid="course-tabs-loading">
+      <a-skeleton-button v-for="n in 6" :key="n" active size="small" class="!w-20" />
+    </div>
+    <div v-else class="">
       <a-tabs v-model:active-key="activeTab" @change="handleChangeTab">
         <a-tab-pane v-for="tab in listOptions" :key="tab.path" :tab="tab.name">
           <!-- <component :is="tab.component" :type="tab.key" :course-id="courseId" /> -->

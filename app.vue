@@ -13,6 +13,7 @@ const loadingMessage = computed(() => {
 
 <template>
   <a-config-provider :theme="{ token: { colorPrimary: '#49ba61' }, hashed: false }">
+    <NuxtLoadingIndicator color="#49ba61" :height="3" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
