@@ -7,7 +7,7 @@ const route = useRoute()
 const router = useRouter()
 const courseId = computed(() => route.params.id as string)
 
-const { chapters, fetchChapters } = useCourse()
+const { chapters, fetchChapters, isFetchingChapters } = useCourse()
 const { t } = useI18n()
 
 // State management
@@ -103,7 +103,7 @@ onMounted(async () => {
     </div>
 
     <!-- Chapters and Lessons -->
-    <div class="space-y-4 sm:space-y-6">
+    <div v-if="!isFetchingChapters" class="space-y-4 sm:space-y-6">
       <div
         v-for="chapter in chapters"
         :key="chapter.id"
@@ -191,7 +191,10 @@ onMounted(async () => {
     </div>
 
     <!-- Empty State -->
-    <div v-if="!chapters || chapters.length === 0" class="text-center py-8 sm:py-12">
+    <div v-if="isFetchingChapters" class="flex flex-col gap-3" data-testid="quiz-chapters-loading">
+      <a-skeleton v-for="n in 3" :key="n" active :title="false" :paragraph="{ rows: 2 }" class="bg-white rounded-lg border border-gray-200 p-4" />
+    </div>
+    <div v-else-if="!chapters || chapters.length === 0" class="text-center py-8 sm:py-12">
       <div class="w-16 h-16 sm:w-24 sm:h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <Icon name="solar:book-2-bold" size="24" class="text-gray-400 sm:text-3xl" />
       </div>

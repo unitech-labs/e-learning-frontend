@@ -918,7 +918,8 @@
       },
       "breadcrumb": {
         "course": "Corso"
-      }
+      },
+      "loadingCourse": "Caricamento del corso…"
     },
     "pricePlans": {
       "title": "Gestione piani tariffari",

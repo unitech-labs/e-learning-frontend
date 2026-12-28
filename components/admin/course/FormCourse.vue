@@ -55,6 +55,8 @@ const courseThumbnailLost = computed(() => {
   return !!lostThumbnail.value && !!saved && imagePreviewUrl.value === saved
 })
 const loading = ref(false)
+// Đang tải dữ liệu khoá để điền form (chỉ khi sửa khoá có sẵn).
+const formLoading = ref(!!route?.params?.id)
 const uploadProgress = ref(0)
 const isUploading = ref(false)
 const lastUploadedFile = ref<File | null>(null)
@@ -360,16 +362,18 @@ async function handleSave() {
   }
 }
 
-onMounted(async () => {
-  clearCurrentCourse()
-  await fetchCategories()
-
+async function loadForm() {
   if (courseId.value) {
+    // Tải danh mục và khoá học song song; không xoá dữ liệu khoá đang có (tránh thanh tab nhấp nháy).
     loadMissingFiles(courseId.value)
-    await fetchCourseDetail(courseId.value)
+    await Promise.all([fetchCategories(), fetchCourseDetail(courseId.value)])
+  }
+  else {
+    clearCurrentCourse()
+    await fetchCategories()
   }
 
-  if (currentCourse.value) {
+  if (currentCourse.value && (!courseId.value || String(currentCourse.value.id) === courseId.value)) {
     const c = currentCourse.value as any
 
     // Set flag to prevent watcher from resetting course_sub_level during initial load
@@ -423,6 +427,15 @@ onMounted(async () => {
         url: c.thumbnail,
       }]
     }
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadForm()
+  }
+  finally {
+    formLoading.value = false
   }
 })
 
@@ -595,7 +608,12 @@ async function confirmDeleteCourse() {
       <h2 class="text-xl sm:text-2xl font-bold text-gray-900">
         {{ t('admin.formCourse.courseDetails') }}
       </h2>
+      <div v-if="formLoading" class="flex flex-col items-center justify-center gap-3 py-24 text-gray-500" data-testid="course-form-loading">
+        <a-spin size="large" />
+        <span class="text-sm">{{ t('admin.courses.loadingCourse') }}</span>
+      </div>
       <a-form
+        v-show="!formLoading"
         ref="formRef"
         :model="formState"
         name="basic"
