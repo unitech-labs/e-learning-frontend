@@ -113,7 +113,7 @@ const isFetchingResources = isFetching
             <img
               :src="course.thumbnail || DEFAULT_THUMBNAIL"
               :alt="course.title"
-              class="w-full h-28 object-cover"
+              class="w-full aspect-video object-cover bg-gray-100"
               @error="fallbackThumbnail"
             >
             <span
@@ -185,7 +185,7 @@ const isFetchingResources = isFetching
             <img
               :src="resource.thumbnail || DEFAULT_THUMBNAIL"
               :alt="resource.title"
-              class="w-full h-28 object-cover"
+              class="w-full aspect-video object-cover bg-gray-100"
               @error="fallbackThumbnail"
             >
             <span

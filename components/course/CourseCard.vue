@@ -39,7 +39,7 @@ const { t } = useI18n()
       <div class="relative">
         <img
           :src="thumbnail || '/images/course-thumbnail-default.webp'" :alt="title"
-          class="w-full h-32 sm:h-36 lg:h-[139px] object-cover rounded-lg"
+          class="w-full aspect-video object-cover rounded-lg bg-gray-100"
         >
         <span
           v-if="is_featured"

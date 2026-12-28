@@ -83,7 +83,7 @@ function handleClick() {
 
     <div class="relative z-10">
       <!-- Thumbnail -->
-      <div class="w-full h-32 sm:h-40 mb-4 relative overflow-hidden rounded-xl">
+      <div class="w-full aspect-video mb-4 relative overflow-hidden rounded-xl bg-gray-100">
         <img
           :src="course.thumbnail || '/images/course-thumbnail-default.webp'"
           :alt="course.title"
