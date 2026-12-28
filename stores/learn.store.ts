@@ -151,12 +151,12 @@ export const useLearnStore = defineStore('learn', {
 
         const { getDetailCourses, getChapters } = useCourseApi()
 
-        // Fetch course details
-        const courseData = await getDetailCourses(courseId)
+        // Chi tiết khoá và danh sách chương không phụ thuộc nhau: tải song song.
+        const [courseData, chaptersData] = await Promise.all([
+          getDetailCourses(courseId),
+          getChapters(courseId),
+        ])
         this.setCourse(courseData)
-
-        // Fetch chapters
-        const chaptersData = await getChapters(courseId)
 
         // Set course chapters with transformed lessons
         this.setCourseChapters(chaptersData.map((chapter: Chapter) => ({

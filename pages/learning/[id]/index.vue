@@ -783,6 +783,8 @@ function handleExpiredDialogBack() {
 }
 
 onMounted(async () => {
+  // Kiểm tra hạn truy cập chạy song song với việc tải khoá học (không phụ thuộc nhau).
+  const enrollmentCheck = checkEnrollmentStatus()
   await learnStore.loadCourse(courseId)
 
   // Load classmates & session videos when course_type is 'course' (only for students)
@@ -792,7 +794,7 @@ onMounted(async () => {
   }
 
   // Check enrollment status for expired access
-  await checkEnrollmentStatus()
+  await enrollmentCheck
 
   drmContainer.value = document.querySelector('.drm-protected')
   document.addEventListener('contextmenu', preventContextMenu)
